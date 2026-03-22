@@ -19,7 +19,7 @@ workspace = true
 anyhow = { workspace = true }
 blake3 = { workspace = true }
 bones-core = { workspace = true }
-bones-search = { workspace = true, features = ["semantic-ort"] }
+bones-search = { workspace = true }
 bones-sim = { workspace = true }
 bones-triage = { workspace = true }
 chrono = { workspace = true }
@@ -48,6 +48,7 @@ crossterm = { workspace = true }
 
 [features]
 default = ["otel"]
+semantic = ["bones-search/semantic-ort"]
 otel = ["dep:opentelemetry", "dep:opentelemetry_sdk", "dep:opentelemetry-otlp", "dep:opentelemetry-appender-tracing", "dep:tracing-opentelemetry"]
 
 [dev-dependencies]

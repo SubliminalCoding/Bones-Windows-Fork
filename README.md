@@ -1,4 +1,6 @@
-# bones
+# bones (Windows Fork)
+
+> **This is a Windows-compatible fork of [bobisme/bones](https://github.com/bobisme/bones).** See [Windows Changes](#windows-changes) below for what was modified and why.
 
 bones is a CRDT-native issue tracker for distributed human and agent collaboration.
 
@@ -125,8 +127,27 @@ bn data migrate-from-beads --beads-jsonl export.jsonl
 
 ## Installation
 
+### Linux / macOS (upstream)
+
 ```bash
 cargo install bones-cli
+```
+
+### Windows (this fork)
+
+The upstream `cargo install bones-cli` fails on Windows due to a C runtime linker mismatch in the ONNX Runtime (`ort`) dependency. This fork makes the `semantic-ort` feature optional so it can be built without ONNX.
+
+```bash
+git clone https://github.com/SubliminalCoding/Bones-Windows-Fork.git
+cd Bones-Windows-Fork
+cargo build --release -p bones-cli
+cp target/release/bn.exe ~/.cargo/bin/bn.exe
+```
+
+To build WITH semantic search (Linux/macOS only):
+
+```bash
+cargo build --release -p bones-cli --features semantic
 ```
 
 ## Shell completions
@@ -172,6 +193,43 @@ bn dev sim run --seeds 100 --reconciliation-rounds 0
 ```
 
 The default configuration passes 100,000+ seeds with 10% fault rates.
+
+## Windows Changes
+
+This fork makes one targeted change to enable Windows builds:
+
+### Problem
+
+The upstream `bones-cli` unconditionally enables the `semantic-ort` feature on `bones-search`, which pulls in the `ort` crate (ONNX Runtime). On Windows, `ort` compiles with dynamic CRT linking (`MD_DynamicRelease`) while `esaxx-rs` (a tokenizer dependency) compiles with static CRT linking (`MT_StaticRelease`). The MSVC linker refuses to link these together, producing `LNK2038: mismatch detected for 'RuntimeLibrary'` errors.
+
+### Fix
+
+**File changed:** `crates/bones-cli/Cargo.toml`
+
+```diff
+- bones-search = { workspace = true, features = ["semantic-ort"] }
++ bones-search = { workspace = true }
+
+  [features]
+- default = ["otel"]
++ default = ["otel"]
++ semantic = ["bones-search/semantic-ort"]
+```
+
+The `semantic-ort` feature is now opt-in via `--features semantic` instead of always-on. Without it, bones falls back to lexical + structural search (FTS5 + graph), which the codebase already supports with graceful degradation. All core functionality (create, list, do, done, next, triage, search, comments, dependencies) works identically.
+
+### What you lose without semantic
+
+- ONNX-based embedding generation for semantic vector similarity
+- The `bn warm-search` command (pre-computes embeddings)
+
+### What still works
+
+- Full-text search (FTS5/BM25)
+- Structural similarity (shared labels, parents, dependencies)
+- Hybrid search fusion (lexical + structural layers)
+- Duplicate detection (lexical + structural)
+- All CRDT, triage, graph, and workflow features
 
 ## Semantic acceleration
 
